@@ -79,6 +79,8 @@ topgrade --dry-run --only custom_commands
 ### port-update.sh
 
 - Braucht `sudo` (fragt einmal am Anfang). Ohne Terminal kompiliert es nichts.
+- Wartefrist: Fehlt für ein Update das Binärarchiv und ist die Portfile-Änderung jünger als 7 Tage, wartet der Port ohne Rückfrage. Erst danach kommt die Abfrage `[k]ompilieren, [w]arten, [a]lle übrigen warten`. Ist das Alter nicht ermittelbar (Portfile im Ports-Baum nicht gefunden), wird sofort gefragt.
+- Frist ändern mit `PORT_WAIT_DAYS`, zum Beispiel `"PORT_WAIT_DAYS=14 ~/.local/bin/port-update.sh"` in topgrade. `PORT_WAIT_DAYS=0` schaltet die Frist ab.
 - Trockenlauf ohne sudo: `PORT_UPDATE_DRY=1 ~/.local/bin/port-update.sh`.
 - Den eingebauten topgrade-Schritt `macports` unter `disable` abschalten, sonst läuft MacPorts doppelt.
 

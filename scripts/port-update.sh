@@ -4,6 +4,9 @@
 # Ablauf: selfupdate, dann pro veraltetem Port prüfen, ob auf packages.macports.org ein Archiv für
 # die neue Version liegt. Mit Archiv wird direkt aktualisiert (port -b). Ohne Archiv zeigt das Skript
 # das Datum der Portfile-Änderung und fragt: [k]ompilieren, [w]arten oder [a]lle übrigen warten.
+# Ist die Portfile-Änderung jünger als PORT_WAIT_DAYS Tage (Standard 7), wartet der Port ohne Rückfrage:
+# Binärarchive erscheinen meist innerhalb weniger Tage. Erst danach kommt die Abfrage. Lässt sich das
+# Alter nicht ermitteln, wird gefragt. PORT_WAIT_DAYS=0 schaltet die Wartefrist ab.
 # Ohne Terminal (Cron, Pipe) wird nichts kompiliert.
 #
 # Aufruf aus topgrade: MacPorts-Schritt per disable abschalten, dieses Skript unter [commands] eintragen.
@@ -17,6 +20,7 @@ PORTS_TREE=/opt/local/var/macports/sources/rsync.macports.org/macports/release/t
 BASE=${PORT_ARCHIVE_BASE:-https://packages.macports.org}
 PLATFORM="darwin_$(uname -r | cut -d. -f1).$(uname -m)"
 DRY=${PORT_UPDATE_DRY:-0}
+WAIT_DAYS=${PORT_WAIT_DAYS:-7}
 
 run() { if [ "$DRY" = 1 ]; then echo "[Trockenlauf] $*"; else "$@"; fi; }
 
@@ -43,10 +47,27 @@ archive_url() { # name version_revision
   echo "$BASE/$name/$name-$vr$variants.$plat.tbz2"
 }
 
+portfile_path() { # name; Subports (py314-x, p5.34-x) liegen unter py-x bzw. p5-x
+  local base f
+  base=$(echo "$1" | sed -E 's/^py[0-9]+-/py-/; s/^p5\.[0-9]+-/p5-/')
+  for n in "$1" "$base"; do
+    f=$(find "$PORTS_TREE" -path "*/$n/Portfile" -print -quit 2>/dev/null)
+    [ -n "$f" ] && { echo "$f"; return 0; }
+  done
+}
+
 portfile_date() { # name
   local f
-  f=$(find "$PORTS_TREE" -path "*/$1/Portfile" -print -quit 2>/dev/null)
+  f=$(portfile_path "$1")
   [ -n "$f" ] && stat -f '%Sm' -t '%d.%m.%Y' "$f" || echo "unbekannt"
+}
+
+portfile_age_days() { # name; leer, wenn das Alter nicht ermittelbar ist
+  local f mtime
+  f=$(portfile_path "$1")
+  [ -n "$f" ] || return 0
+  mtime=$(stat -f '%m' "$f" 2>/dev/null) || return 0
+  echo $(( ($(date +%s) - mtime) / 86400 ))
 }
 
 READY=()
@@ -65,6 +86,12 @@ for entry in "${OUTDATED[@]}"; do
   fi
   echo
   echo "$name $vr: kein Binärarchiv (HTTP $code). Portfile zuletzt geändert am $(portfile_date "$name")."
+  age=$(portfile_age_days "$name")
+  if [ -n "$age" ] && [ "$age" -lt "$WAIT_DAYS" ]; then
+    echo "  -> wartet (Portfile $age Tage alt, Frist $WAIT_DAYS Tage)"
+    WAIT+=("$name")
+    continue
+  fi
   if [ "$SKIP_ALL" = 1 ] || [ ! -t 0 ]; then
     echo "  -> übersprungen"
     WAIT+=("$name")

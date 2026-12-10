@@ -9,6 +9,7 @@ Hilfsskripte, die topgrade auf dem Mac aufruft. Sie liegen hier im Repository un
 | `port-update.sh` | `[commands]` | MacPorts-Upgrade mit Rückfrage, wenn für ein Update kein Binärarchiv existiert. |
 | `podman-update.sh` | `[commands]` | Podman per GitHub-Release-Paket (5.x, Intel-Mac) und passende Machine-VM. |
 | `rtk-update.sh` | `[commands]` | rtk per GitHub-Release-Binary statt Brew. |
+| `npm-update.sh` | `[commands]` | Aktualisiert globale npm-Pakete, außer den gepinnten (Standard: `@anthropic-ai/claude-code`). |
 
 Die Kopfkommentare der Skripte beschreiben Ablauf, Umgebungsvariablen und Pins im Detail.
 
@@ -19,7 +20,7 @@ Einmal pro Rechner die Skripte nach `~/.local/bin/` verlinken (das Verzeichnis m
 ```sh
 D=~/sources/github.com/barthel/bash/scripts
 mkdir -p ~/.local/bin
-for s in podman-registry-check mai-update port-update podman-update rtk-update; do
+for s in podman-registry-check mai-update port-update podman-update rtk-update npm-update; do
     ln -sf "$D/$s.sh" ~/.local/bin/$s.sh
 done
 ```
@@ -45,6 +46,7 @@ disable = ["macports"]
 "podman (GitHub Release 5.x)" = "~/.local/bin/podman-update.sh"
 # überschreibt den Eintrag "mai" aus topgrade.d/mai.toml (siehe unten)
 "mai" = "~/.local/bin/mai-update.sh"
+"Node Package Manager" = "~/.local/bin/npm-update.sh"
 ```
 
 Wer schon eine `disable`-Liste hat, ergänzt `macports` dort, statt die Zeile zu ersetzen.

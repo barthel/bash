@@ -253,10 +253,10 @@ disabled = true
 
 [time]
 style = "yellow"
-disabled = false
+disabled = true
 format = ' [$time]($style) '
 use_12hr = false
-time_format = "%T%Z" # "%a. %d. %b %Y %T%Z"
+time_format = "%H:%M" # "%a. %d. %b %Y %T%Z"
 utc_time_offset = "local"
 
 [username]

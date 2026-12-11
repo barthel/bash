@@ -42,8 +42,10 @@ fi
 ################################################################################
 ## JAVA base configuration
 ################################################################################
-# Check or install Java
-export JAVA_HOME="$(/usr/libexec/java_home)"
+# JAVA_HOME nur setzen, wenn ein JDK installiert ist (sonst Meldung bei jedem Shell-Start)
+if /usr/libexec/java_home >/dev/null 2>&1; then
+  export JAVA_HOME="$(/usr/libexec/java_home)"
+fi
 
 if [ -z "${GITHUB_BARTHEL}" ]; then
   _OLDPWD="$(pwd)"

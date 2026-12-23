@@ -5,6 +5,7 @@ Hilfsskripte, die topgrade auf dem Mac aufruft. Sie liegen hier im Repository un
 | Skript | topgrade-Abschnitt | Zweck |
 |---|---|---|
 | `podman-registry-check.sh` | `[pre_commands]` | Prüft das in Podman gespeicherte Token für `registry.iteragit.iteratec.de`. Bei Ablauf gibt es den Login-Einzeiler als Hinweis aus. Endet immer mit Exit 0. |
+| `mai-token-check.sh` | `[pre_commands]` | Prüft das GitLab-Token (1Password) per `personal_access_tokens/self`, warnt 14 Tage vor Ablauf und bei 401 oder Widerruf. Endet immer mit Exit 0. |
 | `mai-update.sh` | `[commands]` | Startet `mai update --yes` mit `GITLAB_TOKEN` aus 1Password. |
 | `port-update.sh` | `[commands]` | MacPorts-Upgrade mit Rückfrage, wenn für ein Update kein Binärarchiv existiert. |
 | `podman-update.sh` | `[commands]` | Podman per GitHub-Release-Paket (5.x, Intel-Mac) und passende Machine-VM. |
@@ -20,7 +21,7 @@ Einmal pro Rechner die Skripte nach `~/.local/bin/` verlinken (das Verzeichnis m
 ```sh
 D=~/sources/github.com/barthel/bash/scripts
 mkdir -p ~/.local/bin
-for s in podman-registry-check mai-update port-update podman-update rtk-update npm-update; do
+for s in podman-registry-check mai-token-check mai-update port-update podman-update rtk-update npm-update; do
     ln -sf "$D/$s.sh" ~/.local/bin/$s.sh
 done
 ```
@@ -39,6 +40,7 @@ disable = ["macports"]
 # läuft vor allen anderen Schritten
 [pre_commands]
 "Podman-Registry (Token-Prüfung)" = "~/.local/bin/podman-registry-check.sh"
+"mai (Token-Prüfung)" = "~/.local/bin/mai-token-check.sh"
 
 [commands]
 "MacPorts (Archiv-Prüfung)" = "~/.local/bin/port-update.sh"
@@ -70,6 +72,13 @@ topgrade --dry-run --only custom_commands
 
 - Bei Netzproblemen oder einer Registry ohne Bearer-Auth meldet das Skript nur "übersprungen".
 - Andere Registry prüfen: `REGISTRY_HOST`, `REGISTRY_USER` und `REGISTRY_OP_REF` setzen, zum Beispiel als zweiter Eintrag in `[pre_commands]` mit `"REGISTRY_HOST=registry.example.org ~/.local/bin/podman-registry-check.sh"`.
+
+### mai-token-check.sh
+
+- Läuft als `pre_command` und liest das Token wie `mai-update.sh` per `op read` (oder aus `GITLAB_TOKEN`). Der Header geht über stdin an curl, das Token erscheint nie in der Prozessliste.
+- Ausgabe: gültig mit Ablaufdatum, Vorwarnung unter `WARN_DAYS` (Standard 14), Hinweis bei HTTP 401, Widerruf oder inaktivem Token. Bei gesperrtem 1Password oder Netzproblemen nur "übersprungen".
+- Es ist dasselbe Token wie für `podman login`; erneuert wird es in GitLab und im 1Password-Eintrag.
+- `MAI_GITLAB_HOST`, `MAI_OP_REF` und `WARN_DAYS` überschreiben die Vorgaben.
 
 ### mai-update.sh
 
